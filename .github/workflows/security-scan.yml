@@ -1,0 +1,36 @@
+name: AI Dev Stack — Nightly Security Scan
+
+on:
+  schedule:
+    - cron: "0 2 * * *"   # 2am UTC every night
+  workflow_dispatch:        # Also allow manual trigger from GitHub UI
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Run /security-audit full on this repository.
+            Audit server/src/ and client/src/ using the full OWASP Top 10 checklist.
+            Also run `npm audit` and include the output.
+            For any Critical or High severity findings, create a GitHub issue:
+            - Title: "Security: [Severity] - [short description]"
+            - Label: security
+            - Body: full finding with file path, line number, and remediation steps
+          claude_args: |
+            --max-turns 25
+            --model claude-opus-4-6

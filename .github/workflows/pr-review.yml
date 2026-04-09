@@ -1,0 +1,33 @@
+name: AI Dev Stack — PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Run /review-pr on this pull request (PR #${{ github.event.pull_request.number }}).
+            Get the diff with: gh pr diff ${{ github.event.pull_request.number }}
+            Run proofreader and cybersecurity agents on all changed files in parallel.
+            Post a structured review as a PR comment with:
+            - Blocking issues (must fix before merge)
+            - Non-blocking issues (should fix)
+            - Verdict: APPROVED or CHANGES REQUESTED
+          claude_args: |
+            --max-turns 15
+            --model claude-sonnet-4-6
